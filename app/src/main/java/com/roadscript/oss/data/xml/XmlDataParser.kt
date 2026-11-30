@@ -276,9 +276,10 @@ object XmlDataParser {
                 val litres = element.getAttribute("litres").toDoubleOrNull() ?: 0.0
                 val cout = element.getAttribute("cout").toDoubleOrNull() ?: 0.0
                 val odometer = element.getAttribute("odometer").takeIf { it.isNotBlank() }?.toIntOrNull()
+                val isPartial = element.getAttribute("is_partial").toBoolean()
                 val fCountry = element.getAttribute("country").takeIf { it.isNotBlank() }
                 if (date.isNotBlank()) {
-                    fuelList.add(FuelReading(date, litres, cout, odometer, fCountry))
+                    fuelList.add(FuelReading(date, litres, cout, odometer, isPartial, fCountry))
                 }
             }
         }
@@ -439,6 +440,9 @@ object XmlDataParser {
             p.setAttribute("litres", f.liters.toString())
             p.setAttribute("cout", f.cost.toString())
             f.odometer?.let { p.setAttribute("odometer", it.toString()) }
+            if (f.isPartialOrMissed) {
+                p.setAttribute("is_partial", "true")
+            }
             if (!f.countryCode.isNullOrBlank()) {
                 p.setAttribute("country", f.countryCode)
             }

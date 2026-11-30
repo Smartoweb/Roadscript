@@ -108,8 +108,7 @@ fun FuelReadingsScreen(
                     }
                 }
                 itemsIndexed(fuelReadings) { index, reading ->
-                    // Calcul de la consommation du segment (entre ce plein et le précédent chronologiquement)
-                    val segmentConsumption = if (reading.odometer != null && index < fuelReadings.size - 1) {
+                    val segmentConsumption = if (!reading.isPartialOrMissed && reading.odometer != null && index < fuelReadings.size - 1) {
                         val previous = fuelReadings.subList(index + 1, fuelReadings.size).find { it.odometer != null }
                         if (previous != null) {
                             val dist = reading.odometer - previous.odometer!!
@@ -133,8 +132,8 @@ fun FuelReadingsScreen(
         AddFuelDialog(
             countryCode = vehicle?.countryCode ?: "",
             onDismiss = { showAddDialog = false },
-            onConfirm = { date, liters, cost, odometer ->
-                viewModel.addFuelReading(date, liters, cost, odometer,
+            onConfirm = { date, liters, cost, odometer, isPartialOrMissed ->
+                viewModel.addFuelReading(date, liters, cost, odometer, isPartialOrMissed,
                     onSuccess = { showAddDialog = false },
                     onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                 )
@@ -147,8 +146,8 @@ fun FuelReadingsScreen(
             initialReading = readingToEdit!!,
             countryCode = vehicle?.countryCode ?: "",
             onDismiss = { readingToEdit = null },
-            onConfirm = { date, liters, cost, odometer ->
-                viewModel.updateFuelReading(readingToEdit!!, date, liters, cost, odometer,
+            onConfirm = { date, liters, cost, odometer, isPartialOrMissed ->
+                viewModel.updateFuelReading(readingToEdit!!, date, liters, cost, odometer, isPartialOrMissed,
                     onSuccess = { readingToEdit = null },
                     onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                 )
@@ -211,11 +210,28 @@ fun FuelItemCard(
             Spacer(modifier = Modifier.width(16.dp))
             
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${String.format(Locale.FRANCE, "%.2f", reading.liters)} L - ${String.format(Locale.FRANCE, "%.2f", reading.cost)} $currency",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${String.format(Locale.FRANCE, "%.2f", reading.liters)} L - ${String.format(Locale.FRANCE, "%.2f", reading.cost)} $currency",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                    if (reading.isPartialOrMissed) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = "Partiel/Manqué",
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = buildString {
                         append(formatDateString(reading.date))

@@ -355,12 +355,13 @@ fun EditMileageDialog(
 fun AddFuelDialog(
     countryCode: String,
     onDismiss: () -> Unit,
-    onConfirm: (String, Double, Double, Int?) -> Unit
+    onConfirm: (String, Double, Double, Int?, Boolean) -> Unit
 ) {
     val currency = CountryHelper.getCurrencySymbol(countryCode)
     var litersStr by remember { mutableStateOf("") }
     var costStr by remember { mutableStateOf("") }
     var odometerStr by remember { mutableStateOf("") }
+    var isPartialOrMissed by remember { mutableStateOf(false) }
     val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     var dateStr by remember { mutableStateOf(sdf.format(Date())) }
     val context = LocalContext.current
@@ -395,6 +396,17 @@ fun AddFuelDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Checkbox(
+                        checked = isPartialOrMissed,
+                        onCheckedChange = { isPartialOrMissed = it }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Plein partiel / Précédent plein manqué", fontSize = 14.sp)
+                }
                 OutlinedTextField(
                     value = formatDateString(dateStr),
                     onValueChange = {},
@@ -420,7 +432,7 @@ fun AddFuelDialog(
                     val l = litersStr.toDoubleOrNull() ?: 0.0
                     val c = costStr.toDoubleOrNull() ?: 0.0
                     val o = odometerStr.toIntOrNull()
-                    if (l > 0 && c > 0) onConfirm(dateStr, l, c, o)
+                    if (l > 0 && c > 0) onConfirm(dateStr, l, c, o, isPartialOrMissed)
                 },
                 enabled = litersStr.isNotEmpty() && costStr.isNotEmpty()
             ) { Text("Enregistrer") }
@@ -434,12 +446,13 @@ fun EditFuelDialog(
     initialReading: FuelReading,
     countryCode: String,
     onDismiss: () -> Unit,
-    onConfirm: (String, Double, Double, Int?) -> Unit
+    onConfirm: (String, Double, Double, Int?, Boolean) -> Unit
 ) {
     val currency = CountryHelper.getCurrencySymbol(countryCode)
     var litersStr by remember { mutableStateOf(initialReading.liters.toString()) }
     var costStr by remember { mutableStateOf(initialReading.cost.toString()) }
     var odometerStr by remember { mutableStateOf(initialReading.odometer?.toString() ?: "") }
+    var isPartialOrMissed by remember { mutableStateOf(initialReading.isPartialOrMissed) }
     var dateStr by remember { mutableStateOf(initialReading.date) }
     val context = LocalContext.current
     val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
@@ -474,6 +487,17 @@ fun EditFuelDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Checkbox(
+                        checked = isPartialOrMissed,
+                        onCheckedChange = { isPartialOrMissed = it }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Plein partiel / Précédent plein manqué", fontSize = 14.sp)
+                }
                 OutlinedTextField(
                     value = formatDateString(dateStr),
                     onValueChange = {},
@@ -499,7 +523,7 @@ fun EditFuelDialog(
                     val l = litersStr.toDoubleOrNull() ?: 0.0
                     val c = costStr.toDoubleOrNull() ?: 0.0
                     val o = odometerStr.toIntOrNull()
-                    if (l > 0 && c > 0) onConfirm(dateStr, l, c, o)
+                    if (l > 0 && c > 0) onConfirm(dateStr, l, c, o, isPartialOrMissed)
                 },
                 enabled = litersStr.isNotEmpty() && costStr.isNotEmpty()
             ) { Text("Enregistrer") }

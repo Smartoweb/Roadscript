@@ -68,6 +68,7 @@ data class FuelReading(
     val liters: Double,
     val cost: Double,
     val odometer: Int? = null, // Kilométrage au moment du plein (optionnel)
+    val isPartialOrMissed: Boolean = false, // Vrai si plein partiel ou si le plein précédent a été oublié
     val countryCode: String? = null
 ) : Parcelable
 

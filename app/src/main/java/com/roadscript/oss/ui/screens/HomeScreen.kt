@@ -483,8 +483,8 @@ fun HomeScreen(
         AddFuelDialog(
             countryCode = vehicle?.countryCode ?: "",
             onDismiss = { showFuelDialog = false },
-            onConfirm = { date, liters, cost, odometer ->
-                viewModel.addFuelReading(date, liters, cost, odometer,
+            onConfirm = { date, liters, cost, odometer, isPartialOrMissed ->
+                viewModel.addFuelReading(date, liters, cost, odometer, isPartialOrMissed,
                     onSuccess = { showFuelDialog = false },
                     onError = { /* Gérer l'erreur */ }
                 )

@@ -26,26 +26,28 @@ class VehicleViewModel(val repository: VehicleRepository) : ViewModel() {
     val garage: StateFlow<List<Vehicle>> = repository.garage
     val activeVehicleId: StateFlow<String> = repository.activeVehicleId
 
-    // Consommation moyenne calculée (L/100km)
+    // Consommation moyenne calculée (L/100km) en excluant les pleins partiels/manqués
     val averageConsumption: StateFlow<Double> = fuelReadings
         .map { readings ->
-            if (readings.size < 2) return@map 0.0
-            
-            val sorted = readings.filter { it.odometer != null }.sortedBy { it.date }
+            val sorted = readings.filter { it.odometer != null }.sortedWith(compareBy({ it.date }, { it.odometer }))
             if (sorted.size < 2) return@map 0.0
-            
-            val firstKm = sorted.first().odometer!!
-            val lastKm = sorted.last().odometer!!
-            val distance = lastKm - firstKm
-            
-            if (distance <= 0) return@map 0.0
-            
-            // On somme tous les litres SAUF le dernier (ou le premier selon la logique de plein complet)
-            // Logique standard : Somme des litres des pleins qui ont permis de parcourir la distance.
-            // Ici on prend la somme de tous les pleins sauf le tout premier du segment.
-            val totalLiters = sorted.drop(1).sumOf { it.liters }
-            
-            (totalLiters / distance) * 100.0
+
+            var totalDistance = 0
+            var totalLiters = 0.0
+
+            for (i in 1 until sorted.size) {
+                val prev = sorted[i - 1]
+                val curr = sorted[i]
+                if (curr.isPartialOrMissed) continue
+                
+                val dist = (curr.odometer ?: 0) - (prev.odometer ?: 0)
+                if (dist > 0) {
+                    totalDistance += dist
+                    totalLiters += curr.liters
+                }
+            }
+
+            if (totalDistance > 0) (totalLiters / totalDistance) * 100.0 else 0.0
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
@@ -419,11 +421,11 @@ class VehicleViewModel(val repository: VehicleRepository) : ViewModel() {
     // CRUD CARBURANT
     // ==========================================
 
-    fun addFuelReading(date: String, liters: Double, cost: Double, odometer: Int?, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun addFuelReading(date: String, liters: Double, cost: Double, odometer: Int?, isPartialOrMissed: Boolean = false, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
             try {
                 val currentCountry = repository.vehicle.value?.countryCode
-                repository.addFuelReading(FuelReading(date, liters, cost, odometer, currentCountry))
+                repository.addFuelReading(FuelReading(date, liters, cost, odometer, isPartialOrMissed, currentCountry))
                 onSuccess()
             } catch (e: Exception) {
                 onError(e.message ?: "Erreur lors de l'ajout du plein.")
@@ -442,10 +444,10 @@ class VehicleViewModel(val repository: VehicleRepository) : ViewModel() {
         }
     }
 
-    fun updateFuelReading(oldReading: FuelReading, date: String, liters: Double, cost: Double, odometer: Int?, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun updateFuelReading(oldReading: FuelReading, date: String, liters: Double, cost: Double, odometer: Int?, isPartialOrMissed: Boolean = false, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
             try {
-                repository.updateFuelReading(oldReading, FuelReading(date, liters, cost, odometer, oldReading.countryCode))
+                repository.updateFuelReading(oldReading, FuelReading(date, liters, cost, odometer, isPartialOrMissed, oldReading.countryCode))
                 onSuccess()
             } catch (e: Exception) {
                 onError(e.message ?: "Erreur lors de la modification du plein.")
